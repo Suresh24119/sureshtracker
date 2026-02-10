@@ -149,10 +149,9 @@ export const attendanceService = {
      */
     getAttendanceOverview: async (month: number, year: number) => {
         try {
-            const res = await api.get(ENDPOINTS.ATTENDANCE_LIST, {
-                params: { month, year }
-            });
-            return res.data; // Assuming return data structure matches the user's provided sample
+            const url = `${ENDPOINTS.ATTENDANCE_LIST}?month=${month}&year=${year}`;
+            const res = await api.get(url);
+            return res.data?.data || res.data;
         } catch (err) {
             console.error(' Failed to fetch attendance overview:', err);
             throw err;

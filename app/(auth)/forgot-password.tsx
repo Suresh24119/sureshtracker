@@ -1,27 +1,24 @@
 import React from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Linking, Platform } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { ArrowLeft, Phone, Mail, ShieldAlert } from 'lucide-react-native';
+import { ArrowLeft, ShieldAlert } from 'lucide-react-native';
+
+// Theme & Hooks
 import { useTheme } from '../../src/context/ThemeContext';
+import { useForgotPassword } from '../../src/hooks/useForgotPassword';
+
+// Components
 import { Button } from '../../src/components/UI/Button';
+import { ContactAdminCard } from '../../src/components/Auth/ContactAdminCard';
 
 export default function ForgotPasswordScreen() {
     const { colors } = useTheme();
-    const router = useRouter();
-
-    const handleCall = () => {
-        Linking.openURL('tel:+919876543210');
-    };
-
-    const handleEmail = () => {
-        Linking.openURL('mailto:admin@salestruacker.com');
-    };
+    const { handleCall, handleEmail, handleBack } = useForgotPassword();
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                <TouchableOpacity onPress={handleBack} style={styles.backButton}>
                     <ArrowLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <Text style={[styles.headerTitle, { color: colors.text }]}>Reset Password</Text>
@@ -37,33 +34,15 @@ export default function ForgotPasswordScreen() {
                     For security reasons, please contact your system administrator to reset your password.
                 </Text>
 
-                <View style={[styles.contactCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <TouchableOpacity style={styles.contactItem} onPress={handleCall}>
-                        <View style={[styles.contactIcon, { backgroundColor: colors.success + '15' }]}>
-                            <Phone size={24} color={colors.success} />
-                        </View>
-                        <View style={styles.contactInfo}>
-                            <Text style={[styles.contactLabel, { color: colors.textMuted }]}>Admin Phone</Text>
-                            <Text style={[styles.contactValue, { color: colors.text }]}>+91 98765 43210</Text>
-                        </View>
-                    </TouchableOpacity>
-
-                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-                    <TouchableOpacity style={styles.contactItem} onPress={handleEmail}>
-                        <View style={[styles.contactIcon, { backgroundColor: colors.primary + '15' }]}>
-                            <Mail size={24} color={colors.primary} />
-                        </View>
-                        <View style={styles.contactInfo}>
-                            <Text style={[styles.contactLabel, { color: colors.textMuted }]}>Admin Email</Text>
-                            <Text style={[styles.contactValue, { color: colors.text }]}>admin@salestruacker.com</Text>
-                        </View>
-                    </TouchableOpacity>
-                </View>
+                <ContactAdminCard
+                    colors={colors}
+                    onCall={handleCall}
+                    onEmail={handleEmail}
+                />
 
                 <Button
                     title="Back to Login"
-                    onPress={() => router.back()}
+                    onPress={handleBack}
                     variant="outline"
                     style={{ marginTop: 24 }}
                 />
@@ -114,41 +93,5 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         lineHeight: 24,
         marginBottom: 32,
-    },
-    contactCard: {
-        width: '100%',
-        borderRadius: 16,
-        borderWidth: 1,
-        padding: 8,
-    },
-    contactItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: 16,
-    },
-    contactIcon: {
-        width: 48,
-        height: 48,
-        borderRadius: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 16,
-    },
-    contactInfo: {
-        flex: 1,
-    },
-    contactLabel: {
-        fontSize: 12,
-        fontWeight: '600',
-        textTransform: 'uppercase',
-        marginBottom: 4,
-    },
-    contactValue: {
-        fontSize: 16,
-        fontWeight: '700',
-    },
-    divider: {
-        height: 1,
-        width: '100%',
     }
 });
