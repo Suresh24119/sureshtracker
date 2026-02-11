@@ -4,11 +4,7 @@ import { compressImage } from '../utils/image.utils';
 import { getMimeType, getFilename } from '../utils/file.utils';
 import { startBackgroundTracking, stopBackgroundTracking, isBackgroundTrackingActive } from '../services/location.service';
 
-/**
- * MediaRepository
- * Centralizes the robust media capture flow, including tracking suspension/resumption,
- * image compression, and Android restart recovery.
- */
+
 class MediaRepository {
     private readonly TRACKING_SUSPEND_KEY = 'media_was_tracking';
 
@@ -24,7 +20,7 @@ class MediaRepository {
         // 1. Suspend tracking if active
         const wasTracking = await isBackgroundTrackingActive();
         if (wasTracking) {
-            console.log('🛑 [MediaRepo] Suspending tracking for capture');
+            console.log(' [MediaRepo] Suspending tracking for capture');
             await AsyncStorage.setItem(this.TRACKING_SUSPEND_KEY, 'true');
             await stopBackgroundTracking();
         }
@@ -47,28 +43,26 @@ class MediaRepository {
             await this.resumeTrackingIfSuspended();
             return compressed;
         } catch (error) {
-            console.error('❌ [MediaRepo] Capture Error:', error);
+            console.error(' [MediaRepo] Capture Error:', error);
             await this.resumeTrackingIfSuspended();
             return null;
         }
     }
 
-    /**
-     * Handles Android Pending Result (Recovery after app restart)
-     */
+
     async handlePendingResult(): Promise<string | null> {
         try {
             const pending = await ImagePicker.getPendingResultAsync();
             if (pending && Array.isArray(pending) && pending.length > 0 && !pending[0].canceled) {
-                console.log('🖼️ [MediaRepo] Found pending image (array)');
+                console.log(' [MediaRepo] Found pending image (array)');
                 return await compressImage(pending[0].assets[0].uri);
             } else if (pending && !Array.isArray(pending) && !(pending as any).canceled && (pending as any).assets) {
-                console.log('🖼️ [MediaRepo] Found pending image (object)');
+                console.log(' [MediaRepo] Found pending image (object)');
                 return await compressImage((pending as any).assets[0].uri);
             }
             return null;
         } catch (error) {
-            console.error('❌ [MediaRepo] Pending recovery error:', error);
+            console.error(' [MediaRepo] Pending recovery error:', error);
             return null;
         }
     }
@@ -79,7 +73,7 @@ class MediaRepository {
     async resumeTrackingIfSuspended() {
         const wasTracking = await AsyncStorage.getItem(this.TRACKING_SUSPEND_KEY);
         if (wasTracking === 'true') {
-            console.log('🔄 [MediaRepo] Resuming tracking...');
+            console.log('[MediaRepo] Resuming tracking...');
             await AsyncStorage.removeItem(this.TRACKING_SUSPEND_KEY);
             // Delay slightly to ensure native modules are ready
             setTimeout(() => {

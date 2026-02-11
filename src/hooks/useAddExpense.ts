@@ -1,10 +1,11 @@
+
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import expenseService from '../services/expense.service';
+import { createExpense } from '../api/expense';
 import { mediaRepository } from '../repositories/media.repository';
 import { useBackgroundTask } from '../hooks/useBackgroundTask';
 
@@ -56,7 +57,7 @@ export const useAddExpense = () => {
                 }
                 await mediaRepository.resumeTrackingIfSuspended();
             } catch (e) {
-                console.error('❌ Restore failed:', e);
+                console.error(' Restore failed:', e);
             } finally {
                 setIsRestoring(false);
             }
@@ -73,7 +74,7 @@ export const useAddExpense = () => {
             try {
                 await AsyncStorage.setItem(EXPENSE_FORM_KEY, JSON.stringify(allValues));
             } catch (e) {
-                console.error('❌ Save draft failed:', e);
+                console.error(' Save draft failed:', e);
             }
         };
         const timer = setTimeout(saveDraft, 1000);
@@ -87,16 +88,22 @@ export const useAddExpense = () => {
 
     const addExpenseMutation = useMutation({
         mutationFn: async (data: ExpenseFormData) => {
-            return await expenseService.addExpense(image, {
+            // Prepare FormData using the repository logic, but now explicitly here
+            // because `createExpense` expects a raw FormData object.
+            const formData = mediaRepository.prepareFormData(image, 'receipt', {
                 title: data.title,
                 category: data.category,
                 amount: data.amount,
                 remarks: data.remarks || '',
                 expenseDate: data.date.toISOString(),
             });
+
+            return await createExpense(formData);
         },
         onSuccess: async () => {
+            // Invalidate relevant queries
             queryClient.invalidateQueries({ queryKey: ['expenses'] });
+            queryClient.invalidateQueries({ queryKey: ['stats'] });
             queryClient.invalidateQueries({ queryKey: ['dailyStats'] });
             queryClient.invalidateQueries({ queryKey: ['recent-expenses'] });
             queryClient.invalidateQueries({ queryKey: ['dayExpenses'] });

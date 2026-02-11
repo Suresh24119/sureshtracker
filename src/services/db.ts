@@ -71,7 +71,7 @@ export async function initDB() {
         await db.execAsync('ALTER TABLE locations ADD COLUMN accuracy REAL');
     } catch (e) { }
 
-    console.log('✅ Database fully initialized');
+    console.log('Database fully initialized');
     initialized = true;
 }
 

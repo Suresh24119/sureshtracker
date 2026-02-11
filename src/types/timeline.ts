@@ -13,4 +13,5 @@ export interface ActivitySegment {
     address?: string;
     title: string;
     duration: string;
+    placeName?: string;
 }

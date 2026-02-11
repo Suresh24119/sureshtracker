@@ -1,10 +1,8 @@
 import React, { useEffect } from 'react';
 import * as Location from 'expo-location';
 import { useBackgroundTask } from '../../hooks/useBackgroundTask';
-import { attendanceService } from '../../services/attendance.service';
+import { useAttendance } from '../../hooks/useAttendance';
 import { authStore } from '../../store/auth.store';
-import api from '../../services/api.service';
-import { ENDPOINTS } from '../../constants/api';
 
 /**
  * Component that automatically starts background tracking when mounted.
@@ -12,6 +10,7 @@ import { ENDPOINTS } from '../../constants/api';
  */
 export const TrackingAutoStart: React.FC = () => {
     const { isTracking, toggleTracking } = useBackgroundTask();
+    const { checkOutMutation } = useAttendance();
 
     useEffect(() => {
         let isMounted = true;
@@ -25,7 +24,7 @@ export const TrackingAutoStart: React.FC = () => {
                 return;
             }
 
-            // 🔥 CHECK FOR CAMERA INTENT - Do not start if camera might be active
+            //  CHECK FOR CAMERA INTENT - Do not start if camera might be active
             try {
                 const cameraIntent = await import('@react-native-async-storage/async-storage').then(m => m.default.getItem('active_camera_action'));
                 if (cameraIntent) {
@@ -44,7 +43,7 @@ export const TrackingAutoStart: React.FC = () => {
                 if (isTracking && isMounted) {
                     console.log('🛑 [AutoStart] GPS/Permissions lost. Checking out...');
                     await toggleTracking(false);
-                    await attendanceService.checkOut('LOCATION_DISABLED');
+                    await checkOutMutation.mutateAsync({ reason: 'LOCATION_DISABLED' });
                 }
                 return;
             }

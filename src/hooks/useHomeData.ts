@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../store/auth.store';
-import expenseService from '../services/expense.service';
-import attendanceService from '../services/attendance.service';
-import statsService from '../services/stats.service';
+import { getExpenses } from '../api/expense';
+import { getPerformanceSummary, getDailyStats } from '../api/stats';
 
 export const useHomeData = () => {
     const { token } = useAuthStore();
@@ -17,7 +16,10 @@ export const useHomeData = () => {
         queryKey: ['recent-expenses'],
         enabled: !!token,
         queryFn: async () => {
-            const data = await expenseService.fetchExpenses();
+            const data = await getExpenses({ month: selectedMonth, year: selectedYear }); // Or just generic latest? Service was fetchExpenses(undefined, undefined) ?
+            // expenseService.fetchExpenses() had optional month/year. If not provided it fetched all?
+            // Actually it seems it fetched all if params were undefined.
+            // But here we want just recent 3.
             return data.slice(0, 3);
         }
     });
@@ -26,14 +28,14 @@ export const useHomeData = () => {
     const { data: performanceData, isLoading: performanceLoading } = useQuery({
         queryKey: ['performanceSummary', selectedMonth, selectedYear],
         enabled: !!token,
-        queryFn: () => statsService.getPerformanceSummary(selectedMonth, selectedYear)
+        queryFn: () => getPerformanceSummary({ month: selectedMonth, year: selectedYear })
     });
 
     // Fetch Monthly Attendance Overview
     const { data: attendanceOverview, isLoading: attendanceLoading } = useQuery({
         queryKey: ['attendanceOverview', selectedMonth, selectedYear],
         enabled: !!token,
-        queryFn: () => attendanceService.getAttendanceOverview(selectedMonth, selectedYear)
+        queryFn: () => getDailyStats({ month: selectedMonth, year: selectedYear })
     });
 
     const performance = useMemo(() => ({

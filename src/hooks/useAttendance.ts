@@ -1,309 +1,176 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import dayjs from 'dayjs';
-import * as Location from "expo-location";
-import * as ImagePicker from "expo-image-picker";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import attendanceService from '../services/attendance.service';
-import { useAuthStore } from '../store/auth.store';
-import { useAlert } from '../context/AlertContext';
-import { useBackgroundTask } from '../hooks/useBackgroundTask';
+
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as Location from 'expo-location';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mediaRepository } from '../repositories/media.repository';
+import { useBackgroundTask } from './useBackgroundTask';
+import dayjs from 'dayjs';
+import {
+    checkIn,
+    checkOut,
+    getMonthlyAttendance,
+    getAttendanceHistory,
+    getAttendanceByDate
+} from '../api/attendance';
+import type { AttendanceSession, MonthlyAttendanceParams } from '../types/attendance';
 
-const ATTENDANCE_INTENT_KEY = 'pending_attendance_intent';
-
-export interface AttendanceRecord {
-    _id: string;
-    date: string;
-    startTime: string;
-    endTime: string | null;
-    status: 'active' | 'completed';
-    totalDuration?: number;
-    startSelfie?: string;
-    endSelfie?: string;
-    startLocation?: {
-        latitude: number;
-        longitude: number;
-        address?: string;
-    };
-    endLocation?: {
-        latitude: number;
-        longitude: number;
-        address?: string;
-    };
-}
-
-export const useAttendance = () => {
-    const { token } = useAuthStore();
-    const { showAlert } = useAlert();
-    const { isTracking, toggleTracking } = useBackgroundTask();
-
-    const [refreshing, setRefreshing] = useState(false);
+export const useAttendance = (
+    monthlyParams?: MonthlyAttendanceParams,
+    dateParams?: string
+) => {
+    const queryClient = useQueryClient();
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
-    const [checkInTime, setCheckInTime] = useState<string | null>(null);
-    const [checkOutTime, setCheckOutTime] = useState<string | null>(null);
-    const [activeSession, setActiveSession] = useState<any>(null);
-    const [lastTodaySession, setLastTodaySession] = useState<any>(null);
-    const [btnLoading, setBtnLoading] = useState(false);
-    const [isSessionActive, setIsSessionActive] = useState(false);
+    const { isTracking } = useBackgroundTask();
+    const today = dayjs().format('YYYY-MM-DD');
 
-    const { data: history = [], isLoading: loading, refetch: loadData } = useQuery({
-        queryKey: ['attendanceHistory'],
-        enabled: !!token,
-        queryFn: async () => {
-            return await attendanceService.fetchHistory(20);
-        }
+    // Queries
+    const monthlyAttendanceQuery = useQuery({
+        queryKey: ['attendance', 'monthly', monthlyParams?.month, monthlyParams?.year],
+        queryFn: () => getMonthlyAttendance(monthlyParams!),
+        enabled: !!monthlyParams,
     });
 
-    // Update session states when history changes
-    useEffect(() => {
-        if (!loading && history) {
-            const active = history.find((s: any) => s.status === 'active');
-            if (active) {
-                setIsSessionActive(true);
-                setActiveSession(active);
-                setLastTodaySession(null);
-                setCheckInTime(dayjs(active.startTime).format("hh:mm A"));
-                setCheckOutTime(null);
-            } else {
-                setIsSessionActive(false);
-                setActiveSession(null);
-                const today = dayjs().format("YYYY-MM-DD");
-                const lastToday = history.find((s: any) => s.date === today && s.status === 'completed');
-
-                if (lastToday) {
-                    setLastTodaySession(lastToday);
-                    setCheckInTime(dayjs(lastToday.startTime).format("hh:mm A"));
-                    setCheckOutTime(dayjs(lastToday.endTime).format("hh:mm A"));
-                } else {
-                    setLastTodaySession(null);
-                    setCheckInTime(null);
-                    setCheckOutTime(null);
-                }
+    const attendanceHistoryQuery = useQuery({
+        queryKey: ['attendance', 'history'],
+        queryFn: async () => {
+            const data = await getAttendanceHistory();
+            // Data is expected to be AttendanceSession[]
+            // We need to group it by date for the screen: [date, sessions][]
+            if (Array.isArray(data)) {
+                const groups: Record<string, AttendanceSession[]> = {};
+                data.forEach(session => {
+                    if (!groups[session.date]) groups[session.date] = [];
+                    groups[session.date].push(session);
+                });
+                // Sort dates descending
+                return Object.entries(groups).sort((a, b) => dayjs(b[0]).unix() - dayjs(a[0]).unix());
             }
-        }
-    }, [history, loading]);
+            // If already grouped object
+            return Object.entries(data).sort((a, b) => dayjs(b[0]).unix() - dayjs(a[0]).unix());
+        },
+    });
 
-    // Recovery Logic
-    useEffect(() => {
-        const recoverAttendance = async () => {
-            try {
-                const recoveredUri = await mediaRepository.handlePendingResult();
-                if (recoveredUri) {
-                    const intent = await AsyncStorage.getItem(ATTENDANCE_INTENT_KEY);
-                    const savedLocationStr = await AsyncStorage.getItem('pending_location');
-                    const savedLocation = savedLocationStr ? JSON.parse(savedLocationStr) : null;
+    // We also need today's sessions to determine status
+    const todayAttendanceQuery = useQuery({
+        queryKey: ['attendance', 'date', today],
+        queryFn: () => getAttendanceByDate(today),
+    });
 
-                    if (intent === 'check-in') {
-                        await handleCheckInFromUri(recoveredUri, savedLocation);
-                    } else if (intent === 'check-out') {
-                        await handleCheckOutFromUri(recoveredUri, savedLocation);
-                    }
-                }
-                await mediaRepository.resumeTrackingIfSuspended();
-            } catch (e) {
-                console.error('❌ [Attendance] Recovery failed:', e);
-            } finally {
-                await AsyncStorage.removeItem(ATTENDANCE_INTENT_KEY);
-                await AsyncStorage.removeItem('pending_location');
-            }
-        };
+    const attendanceByDateQuery = useQuery({
+        queryKey: ['attendance', 'date', dateParams],
+        queryFn: () => getAttendanceByDate(dateParams!),
+        enabled: !!dateParams,
+    });
 
-        if (!loading) recoverAttendance();
-    }, [loading]);
+    // Derived State
+    const history = attendanceHistoryQuery.data || [];
+    const todaySessions = todayAttendanceQuery.data || [];
 
-    const handleCheckInFromUri = async (selfieUri: string, location: any = null) => {
-        try {
-            setBtnLoading(true);
-            const session = await attendanceService.checkIn(selfieUri);
-            setCheckInTime(dayjs(session.startTime).format("hh:mm A"));
-            setActiveSession(session);
-            setIsSessionActive(true);
-            setTimeout(() => toggleTracking(true).catch(e => { }), 1000);
-            showAlert("Recovered", "Check-in completed successfully!", "success");
-            await loadData();
-        } catch (e) {
-            showAlert("Error", "Check-in recovery failed.", "error");
-        } finally {
-            setBtnLoading(false);
-        }
-    };
+    const activeSession = todaySessions.find((s: AttendanceSession) => s.status === 'active');
+    // Sort logic: chronological
+    const sortedToday = [...todaySessions].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+    const lastTodaySession = sortedToday.length > 0 ? sortedToday[sortedToday.length - 1] : undefined;
 
-    const handleCheckOutFromUri = async (selfieUri: string, location: any = null) => {
-        try {
-            setBtnLoading(true);
-            const session = await attendanceService.checkOut("USER_MANUAL", selfieUri);
-            setCheckOutTime(dayjs(session.endTime).format("hh:mm A"));
-            setLastTodaySession(session);
-            setActiveSession(null);
-            setIsSessionActive(false);
-            await toggleTracking(false);
-            showAlert("Recovered", "Check-out completed successfully!", "success");
-            await loadData();
-        } catch (e) {
-            showAlert("Error", "Check-out recovery failed.", "error");
-        } finally {
-            setBtnLoading(false);
-        }
-    };
+    const isSessionActive = !!activeSession;
+    const checkInTime = isSessionActive ? activeSession?.startTime : (lastTodaySession?.startTime);
+    const checkOutTime = lastTodaySession?.endTime;
 
-    const getCurrentLocation = async () => {
-        try {
-            const { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                showAlert("Permission Denied", "Location permission is required for attendance tracking.", "warning");
-                return null;
+    // Mutations
+    const checkInMutation = useMutation({
+        mutationFn: async (imageUri?: string) => {
+            console.log(' [Attendance] Attempting to acquire location for check-in...');
+
+            // 1. Try to get current position with a reasonable timeout
+            let location = await Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
+            }).catch(() => null);
+
+            // 2. Fallback to last known position if current is unavailable
+            if (!location) {
+                console.warn(' [Attendance] Fresh location unavailable, trying last known...');
+                location = await Location.getLastKnownPositionAsync();
             }
 
-            const location = await Location.getCurrentPositionAsync({
-                accuracy: Location.Accuracy.Balanced
+            const latitude = location?.coords?.latitude || 0;
+            const longitude = location?.coords?.longitude || 0;
+
+            const formData = mediaRepository.prepareFormData(imageUri, 'selfie', {
+                latitude,
+                longitude,
+                address: location?.coords ? (await Location.reverseGeocodeAsync(location.coords).then(res => res[0]?.name || res[0]?.street || 'Selfie-verified start').catch(() => 'Selfie-verified start')) : 'Selfie-verified start'
             });
 
-            const { latitude, longitude } = location.coords;
-            try {
-                const addressResult = await Location.reverseGeocodeAsync({ latitude, longitude });
-                const addr = addressResult[0];
-                return {
-                    latitude,
-                    longitude,
-                    address: addr ? `${addr.name || ''}, ${addr.city || ''}` : undefined
-                };
-            } catch {
-                return { latitude, longitude };
+            console.log(` [Attendance] Sending check-in payload: ${imageUri ? 'WITH SELFIE' : 'NO SELFIE'}`);
+            const session = await checkIn(formData);
+
+            if (session?._id) {
+                await AsyncStorage.setItem('active_session_id', session._id);
             }
-        } catch (error) {
-            console.error("Location Error:", error);
-            return null;
-        }
-    };
+            return session;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        },
+    });
 
-    const handleCheckIn = async () => {
-        if (isSessionActive) {
-            showAlert("Process Active", "You already have a session in progress.", "warning");
-            return;
-        }
+    const checkOutMutation = useMutation({
+        mutationFn: async ({ reason = 'USER_MANUAL', imageUri }: { reason?: string, imageUri?: string }) => {
+            const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null)
+                || await Location.getLastKnownPositionAsync().catch(() => null);
 
-        try {
-            setBtnLoading(true);
-            const location = await getCurrentLocation();
-            if (!location) return;
+            const address = location?.coords ? (await Location.reverseGeocodeAsync(location.coords).then(res => res[0]?.name || res[0]?.street || 'Self-checkout').catch(() => 'Self-checkout')) : 'Self-checkout';
 
-            await AsyncStorage.setItem(ATTENDANCE_INTENT_KEY, 'check-in');
-            await AsyncStorage.setItem('pending_location', JSON.stringify(location));
-
-            const selfieUri = await mediaRepository.captureImage('camera', {
-                cameraType: ImagePicker.CameraType.front,
-                allowsEditing: false,
-                quality: 0.1,
-                base64: false,
+            const formData = mediaRepository.prepareFormData(imageUri, 'selfie', {
+                latitude: location?.coords?.latitude || 0,
+                longitude: location?.coords?.longitude || 0,
+                address,
+                reason
             });
 
-            if (!selfieUri) {
-                await AsyncStorage.removeItem(ATTENDANCE_INTENT_KEY);
-                await AsyncStorage.removeItem('pending_location');
-                return;
-            }
-
-            const session = await attendanceService.checkIn(selfieUri);
-            await AsyncStorage.removeItem(ATTENDANCE_INTENT_KEY);
-            await AsyncStorage.removeItem('pending_location');
-
-            setCheckInTime(dayjs(session.startTime).format("hh:mm A"));
-            setActiveSession(session);
-            setIsSessionActive(true);
-
-            setTimeout(() => {
-                toggleTracking(true).catch(e => console.log('Post-checkin tracking error:', e));
-            }, 1500);
-
-            showAlert("Success", `Checked in successfully!`, "success");
-            await loadData();
-        } catch (error) {
-            showAlert("Error", "Check-in failed. Please try again.", "error");
-        } finally {
-            setBtnLoading(false);
-        }
-    };
-
-    const handleCheckOut = async () => {
-        if (!isSessionActive) {
-            showAlert("Not Checked In", "You don't have an active session to close.", "warning");
-            return;
-        }
-
-        try {
-            setBtnLoading(true);
-            const location = await getCurrentLocation();
-            if (!location) return;
-
-            await AsyncStorage.setItem(ATTENDANCE_INTENT_KEY, 'check-out');
-            await AsyncStorage.setItem('pending_location', JSON.stringify(location));
-
-            const selfieUri = await mediaRepository.captureImage('camera', {
-                cameraType: ImagePicker.CameraType.front,
-                allowsEditing: false,
-                quality: 0.1,
-                base64: false,
-            });
-
-            if (!selfieUri) {
-                await AsyncStorage.removeItem(ATTENDANCE_INTENT_KEY);
-                await AsyncStorage.removeItem('pending_location');
-                return;
-            }
-
-            const session = await attendanceService.checkOut("USER_MANUAL", selfieUri);
-            await AsyncStorage.removeItem(ATTENDANCE_INTENT_KEY);
-            await AsyncStorage.removeItem('pending_location');
-
-            setCheckOutTime(dayjs(session.endTime).format("hh:mm A"));
-            setLastTodaySession(session);
-            setActiveSession(null);
-            setIsSessionActive(false);
-
-            await toggleTracking(false);
-
-            showAlert("Success", "Checked out successfully!", "success");
-            await loadData();
-        } catch (error) {
-            showAlert("Error", "Check-out failed. Please try again.", "error");
-            setTimeout(() => {
-                toggleTracking(true).catch(e => { });
-            }, 1000);
-        } finally {
-            setBtnLoading(false);
-        }
-    };
-
-    const onRefresh = useCallback(async () => {
-        setRefreshing(true);
-        await loadData();
-        setRefreshing(false);
-    }, [loadData]);
-
-    const groupedHistory = history.reduce((acc: Record<string, AttendanceRecord[]>, curr: AttendanceRecord) => {
-        if (!acc[curr.date]) acc[curr.date] = [];
-        acc[curr.date].push(curr);
-        return acc;
-    }, {} as Record<string, AttendanceRecord[]>);
-
-    const sortedHistory = (Object.entries(groupedHistory) as [string, AttendanceRecord[]][]).sort((a, b) => b[0].localeCompare(a[0]));
+            const session = await checkOut(formData);
+            await AsyncStorage.removeItem('active_session_id');
+            return session;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        },
+    });
 
     return {
-        history: sortedHistory,
-        loading,
-        refreshing,
-        onRefresh,
+        // Data
+        history,
+        loading: attendanceHistoryQuery.isLoading || todayAttendanceQuery.isLoading,
+        refreshing: attendanceHistoryQuery.isRefetching || todayAttendanceQuery.isRefetching,
+
+        // Today Status
         checkInTime,
         checkOutTime,
         activeSession,
         lastTodaySession,
         isSessionActive,
-        btnLoading,
-        handleCheckIn,
-        handleCheckOut,
+
+        // UI Components
+        btnLoading: checkInMutation.isPending || checkOutMutation.isPending,
         selectedImage,
         setSelectedImage,
-        isTracking
+        isTracking,
+
+        // Actions
+        onRefresh: () => {
+            attendanceHistoryQuery.refetch();
+            todayAttendanceQuery.refetch();
+            if (dateParams) attendanceByDateQuery.refetch();
+            if (monthlyParams) monthlyAttendanceQuery.refetch();
+        },
+        handleCheckIn: (uri?: string) => checkInMutation.mutate(uri),
+        handleCheckOut: (uri?: string, reason?: string) => checkOutMutation.mutate({ imageUri: uri, reason }),
+
+        // Exposed Queries/Mutations for custom use
+        monthlyAttendanceQuery,
+        attendanceHistoryQuery,
+        attendanceByDateQuery,
+        checkInMutation,
+        checkOutMutation,
     };
 };

@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Gradients } from '../../constants/colors';
-import { LucideIcon } from 'lucide-react-native';
 
 interface ButtonProps {
     title: string;
@@ -19,7 +18,7 @@ interface ButtonProps {
     style?: ViewStyle;
     textStyle?: TextStyle;
     variant?: 'primary' | 'secondary' | 'danger' | 'glass' | 'outline';
-    icon?: LucideIcon;
+    icon?: React.ComponentType<any>;
 }
 
 export const Button = ({

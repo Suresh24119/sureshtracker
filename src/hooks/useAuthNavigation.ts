@@ -28,21 +28,21 @@ export const useAuthNavigation = (isReady: boolean) => {
                 if (hasPermissions) {
                     // Redirect to home if user is in auth group or at root index
                     if (inAuthGroup || segs.length === 0 || (segs.length === 1 && segs[0] === 'index')) {
-                        console.log('➡️ [AuthGate] Authenticated - Redirecting to Home');
+                        console.log(' [AuthGate] Authenticated - Redirecting to Home');
                         router.replace('/(tabs)/home');
                     }
                 } else {
                     // Don't force redirect to permissions if authenticated
                     // Let the user decide from the home screen or first-time setup
                     if (segs.length === 0 || (segs.length === 1 && (segs[0] === 'index' || segs[0] === '(auth)'))) {
-                        console.log('➡️ [AuthGate] Permissions screen suggested');
+                        console.log(' [AuthGate] Permissions screen suggested');
                         router.replace('/(auth)/permissions');
                     }
                 }
             } else {
                 // User not logged in - Only redirect if we are not already in (auth)
                 if (!inAuthGroup) {
-                    console.log('➡️ [AuthGate] Unauthenticated - Redirecting to Login');
+                    console.log(' [AuthGate] Unauthenticated - Redirecting to Login');
                     router.replace('/(auth)/login');
                 }
             }

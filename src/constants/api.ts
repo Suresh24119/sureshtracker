@@ -22,4 +22,5 @@ export const ENDPOINTS = {
     HEARTBEAT: '/user/heartbeat',
     TIMELINE_SEGMENTS: '/timeline/segments',
     PERFORMANCE_SUMMARY: '/performance/summary',
+    LOCATION_HISTORY: '/location/history',
 };

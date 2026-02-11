@@ -2,9 +2,9 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import dayjs from 'dayjs';
-import expenseService, { Expense } from '../services/expense.service';
-import api from '../services/api.service';
-import { ENDPOINTS } from '../constants/api';
+import { getExpenses } from '../api/expense';
+import { getStatsDaily } from '../api/stats';
+import type { Expense } from '../types/expense';
 import { useAuthStore } from '../store/auth.store';
 
 export const useExpenseDetail = () => {
@@ -18,8 +18,7 @@ export const useExpenseDetail = () => {
         queryKey: ['dailyStats'],
         enabled: !!token,
         queryFn: async () => {
-            const res = await api.get(ENDPOINTS.STATS_DAILY);
-            return res.data.data;
+            return await getStatsDaily();
         }
     });
 
@@ -28,7 +27,7 @@ export const useExpenseDetail = () => {
         queryKey: ['dayExpenses', date],
         enabled: !!date && !!token,
         queryFn: async () => {
-            const allExpenses = await expenseService.fetchExpenses();
+            const allExpenses = await getExpenses({});
             return allExpenses.filter(
                 (e: Expense) => dayjs(e.expenseDate).format("YYYY-MM-DD") === date
             );

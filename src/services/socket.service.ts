@@ -19,12 +19,12 @@ export const connectSocket = () => {
     });
 
     socket.on('connect', () => {
-        console.log('🟢 Socket connected');
+        console.log(' Socket connected');
         startHeartbeat();
     });
 
     socket.on('disconnect', () => {
-        console.log('🔴 Socket disconnected');
+        console.log(' Socket disconnected');
         stopHeartbeat();
     });
 
@@ -32,7 +32,7 @@ export const connectSocket = () => {
 };
 
 /**
- * ❤️ Heartbeat - Keep connection alive and maintain ONLINE status
+ *  Heartbeat - Keep connection alive and maintain ONLINE status
  * Sends PING every 25 seconds regardless of location updates
  */
 const startHeartbeat = () => {
@@ -53,9 +53,9 @@ const startHeartbeat = () => {
                         userId,
                         timestamp: Date.now()
                     });
-                    console.log('💓 Heartbeat sent (keeping ONLINE status)');
+                    console.log(' Heartbeat sent (keeping ONLINE status)');
                 } catch (e) {
-                    console.warn('⚠️ [Socket] Ping failed:', e);
+                    console.warn(' [Socket] Ping failed:', e);
                 }
             }
         }
@@ -76,7 +76,7 @@ export const disconnectSocket = () => {
     socket.disconnect();
     socket = null;
 
-    // console.log('🔴 Socket instance destroyed');
+    // console.log('Socket instance destroyed');
 };
 
 export const getSocket = () => socket;
@@ -87,7 +87,7 @@ export const joinRoom = (userId: string) => {
             socket.emit('location:joinRoom', userId);
             console.log(`Requested to join room for user: ${userId}`);
         } catch (e) {
-            console.error('⚠️ [Socket] JoinRoom failed:', e);
+            console.error(' [Socket] JoinRoom failed:', e);
         }
     }
 };
@@ -98,7 +98,7 @@ export const adminJoinGlobalRoom = () => {
             socket.emit('admin:join');
             console.log('Admin joined global room');
         } catch (e) {
-            console.error('⚠️ [Socket] AdminJoin failed:', e);
+            console.error(' [Socket] AdminJoin failed:', e);
         }
     }
 };
@@ -109,7 +109,7 @@ export const adminWatchUser = (userId: string) => {
             socket.emit('admin:watchUser', userId);
             console.log(`Admin requested to watch user: ${userId}`);
         } catch (e) {
-            console.error('⚠️ [Socket] AdminWatch failed:', e);
+            console.error(' [Socket] AdminWatch failed:', e);
         }
     }
 };
@@ -121,7 +121,7 @@ export const emitLocationUpdate = (locationData: any) => {
         const userId = user?.id || user?._id;
 
         if (!userId) {
-            console.warn('⚠️ Cannot emit location update: user not authenticated');
+            console.warn(' Cannot emit location update: user not authenticated');
             return;
         }
 
@@ -135,7 +135,7 @@ export const emitLocationUpdate = (locationData: any) => {
             socket.emit('location:update', data);
             socket.emit('user:location', data); // New requested event
         } catch (e) {
-            // console.warn('⚠️ [Socket] Location update emit failed');
+            // console.warn(' [Socket] Location update emit failed');
         }
     }
 };

@@ -16,7 +16,7 @@ export const useAppStateManager = (isReady: boolean) => {
                 // (Optional: can trigger a state refresh here)
             } else if (nextAppState === 'background' || nextAppState === 'inactive') {
                 emitLocationUpdate({ status: 'OFFLINE', timestamp: Date.now() });
-                console.log('📱 App moved to background - tracking continues');
+                console.log('App moved to background - tracking continues');
             }
         });
 

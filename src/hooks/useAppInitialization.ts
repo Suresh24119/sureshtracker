@@ -17,7 +17,7 @@ export const useAppInitialization = () => {
         initialized.current = true;
 
         const prepare = async () => {
-            console.log("🔥 App mounted");
+            console.log(" App mounted");
             try {
                 await Promise.all([
                     authStore.init(),

@@ -12,7 +12,7 @@ export const seedJan21Data = async () => {
         // 0. Check if already seeded
         const existing = await db.getFirstAsync('SELECT id FROM sessions WHERE id = ?', [sessionId]);
         if (existing) {
-            console.log('ℹ️ January 21st Journey Data already synchronized');
+            console.log('January 21st Journey Data already synchronized');
             return;
         }
 
@@ -54,8 +54,8 @@ export const seedJan21Data = async () => {
             [sessionId, startTime + (20 * 60000), startTime + (25 * 60000), 22.2731022, 70.780480, 'Shree Ram Chowk', 5]
         );
 
-        console.log('✅ January 21st Journey Data Synchronized with Specifications');
+        console.log('January 21st Journey Data Synchronized with Specifications');
     } catch (err) {
-        console.warn('⚠️ Seeding failed:', err);
+        console.warn(' Seeding failed:', err);
     }
 };

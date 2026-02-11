@@ -22,7 +22,7 @@ export const fetchExpenses = async (month?: number, year?: number): Promise<Expe
         });
         return response.data.data;
     } catch (error) {
-        console.error('❌ Failed to fetch expenses:', error);
+        console.error(' Failed to fetch expenses:', error);
         throw error;
     }
 };
@@ -36,7 +36,7 @@ export const addExpense = async (uri: string | null, fields: any): Promise<Expen
         const response = await api.post('/expense', formData);
         return response.data.data;
     } catch (error) {
-        console.error('❌ Failed to add expense:', error);
+        console.error(' Failed to add expense:', error);
         throw error;
     }
 };

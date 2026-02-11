@@ -53,7 +53,7 @@ export async function startBackgroundTracking(silent = false) {
             distanceInterval: 10,
             showsBackgroundLocationIndicator: true,
             foregroundService: {
-                notificationTitle: '📍 Tracker Running',
+                notificationTitle: ' Tracker Running',
                 notificationBody: 'Your location is being tracked reliably.',
                 notificationColor: '#00D09C',
             },

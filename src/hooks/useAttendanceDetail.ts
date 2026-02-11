@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import attendanceService from '../services/attendance.service';
+import { getAttendanceByDate } from '../api/attendance';
 import { useAuthStore } from '../store/auth.store';
 import { getFullUrl } from '../utils/image.utils';
 
@@ -16,7 +16,7 @@ export const useAttendanceDetail = () => {
         queryKey: ['attendanceDetail', date],
         enabled: !!token && !!date,
         queryFn: async () => {
-            return await attendanceService.getAttendanceByDate(date as string);
+            return await getAttendanceByDate(date as string);
         }
     });
 

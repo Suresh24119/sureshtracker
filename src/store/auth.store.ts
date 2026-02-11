@@ -1,16 +1,9 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 
-export interface UserData {
-    id: string;
-    _id?: string;
-    email: string;
-    name: string;
-    phone?: string;
-    avatar?: string;
-    role?: string;
-    createdAt?: string;
-}
+import { User } from '../types/user';
+
+export type UserData = User;
 
 interface AuthState {
     token: string | null;
@@ -58,9 +51,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             if (user) {
                 await SecureStore.setItemAsync('userData', JSON.stringify(user));
             }
-            console.log('✅ [AuthStore] Persistence successful');
+            console.log(' [AuthStore] Persistence successful');
         } catch (e) {
-            console.error('❌ [AuthStore] Persistence failed:', e);
+            console.error(' [AuthStore] Persistence failed:', e);
         }
     },
 
@@ -81,9 +74,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         try {
             await SecureStore.setItemAsync('userData', JSON.stringify(updatedUser));
-            console.log('✅ [AuthStore] User update persisted');
+            console.log(' [AuthStore] User update persisted');
         } catch (e) {
-            console.error('❌ [AuthStore] User update persistence failed:', e);
+            console.error(' [AuthStore] User update persistence failed:', e);
         }
     },
 }));

@@ -5,12 +5,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { User, Mail, Phone, Briefcase, Calendar } from 'lucide-react-native';
 import dayjs from 'dayjs';
 import { useAuthStore } from '../store/auth.store';
-import { userService } from '../services/user.service';
+import { useAuth } from './useAuth';
 import { compressImage } from '../utils/image.utils';
 
 export const useProfile = () => {
     const router = useRouter();
-    const { user, updateUser, logout } = useAuthStore();
+    const { user, logout } = useAuthStore();
+    const { uploadAvatarMutation } = useAuth();
     const [loading, setLoading] = useState(false);
 
     const handleLogout = useCallback(() => {
@@ -33,8 +34,7 @@ export const useProfile = () => {
         setLoading(true);
         try {
             const compressedUri = await compressImage(uri);
-            const updatedUser = await userService.uploadAvatar(compressedUri);
-            await updateUser({ avatar: updatedUser.avatar });
+            await uploadAvatarMutation.mutateAsync(compressedUri);
             Alert.alert("Success", "Avatar updated successfully!");
         } catch (error) {
             console.error('Avatar upload failed:', error);
@@ -42,7 +42,7 @@ export const useProfile = () => {
         } finally {
             setLoading(false);
         }
-    }, [updateUser]);
+    }, [uploadAvatarMutation]);
 
     const pickImage = useCallback(async () => {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();

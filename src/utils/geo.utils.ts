@@ -1,25 +1,6 @@
 import haversine from 'haversine-distance';
-
-export interface LocationPoint {
-    latitude: number;
-    longitude: number;
-    timestamp: number;
-    speed: number;
-}
-
-export interface ActivitySegment {
-    id: string;
-    type: 'STATIONARY' | 'TRANSIT';
-    startTime: number;
-    endTime: number;
-    points: LocationPoint[];
-    distance?: number;
-    avgSpeed?: number;
-    address?: string;
-    title: string;
-    duration: string;
-    placeName?: string;
-}
+import { LocationPoint } from '../types/location';
+import { ActivitySegment } from '../types/timeline';
 
 export function segmentLocations(points: LocationPoint[]): ActivitySegment[] {
     if (points.length < 2) return [];

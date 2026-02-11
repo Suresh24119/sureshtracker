@@ -1,7 +1,8 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import expenseService, { Expense } from '../services/expense.service';
+import { getExpenses } from '../api/expense';
+import type { Expense } from '../types/expense';
 import { useAuthStore } from '../store/auth.store';
 
 export interface SectionData {
@@ -51,7 +52,7 @@ export const useExpenseHistory = () => {
         queryKey: ['expenses', selectedMonth, selectedYear],
         enabled: !!token,
         queryFn: async () => {
-            return await expenseService.fetchExpenses(selectedMonth, selectedYear);
+            return await getExpenses({ month: selectedMonth, year: selectedYear });
         }
     });
 

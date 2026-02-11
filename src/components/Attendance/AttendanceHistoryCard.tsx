@@ -3,11 +3,11 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { MapPin, Clock } from 'lucide-react-native';
 import dayjs from 'dayjs';
 import { getFullUrl } from '../../utils/image.utils';
-import { AttendanceRecord } from '../../hooks/useAttendance';
+import { AttendanceSession } from '../../types/attendance';
 
 interface AttendanceHistoryCardProps {
     date: string;
-    sessions: AttendanceRecord[];
+    sessions: AttendanceSession[];
     colors: any;
     onPress: () => void;
     onViewImage: (uri: string | null) => void;

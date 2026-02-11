@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Menu } from "lucide-react-native";
+import { Menu, MapPin, History } from "lucide-react-native";
 
 // Theme & Context
 import { useTheme } from "../../../src/context/ThemeContext";
@@ -95,6 +95,25 @@ export default function AttendanceScreen() {
                         onCheckIn={handleCheckIn}
                         onCheckOut={handleCheckOut}
                     />
+
+                    {/* Map & History Quick Links */}
+                    <View style={styles.mapActions}>
+                        <TouchableOpacity
+                            style={[styles.mapBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                            onPress={() => router.push('/live-tracking')}
+                        >
+                            <MapPin size={20} color={colors.primary} />
+                            <Text style={[styles.mapBtnText, { color: colors.text }]}>Live Map</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[styles.mapBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                            onPress={() => router.push('/route-history')}
+                        >
+                            <History size={20} color={colors.secondary} />
+                            <Text style={[styles.mapBtnText, { color: colors.text }]}>Route History</Text>
+                        </TouchableOpacity>
+                    </View>
 
                     <View style={styles.historySection}>
                         <Text style={[styles.subHeader, { color: colors.text }]}>Attendance History</Text>
@@ -182,5 +201,26 @@ const styles = StyleSheet.create({
         marginTop: 50,
         fontSize: 14,
         fontWeight: '500',
+    },
+    mapActions: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 15,
+        marginTop: -5,
+    },
+    mapBtn: {
+        flex: 0.48,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        elevation: 1,
+    },
+    mapBtnText: {
+        marginLeft: 8,
+        fontSize: 13,
+        fontWeight: '700',
     }
 });

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import api from '../services/api.service';
+import { getTimelineSegments } from '../api/timeline';
 import { getAllLocations } from '../services/db';
-import { segmentLocations, ActivitySegment } from '../utils/geo.utils';
-import { ENDPOINTS } from '../constants/api';
+import { segmentLocations } from '../utils/geo.utils';
+import { ActivitySegment } from '../types/timeline';
 
 export const useTimeline = (date: string) => {
     return useQuery({
@@ -10,11 +10,11 @@ export const useTimeline = (date: string) => {
         queryFn: async () => {
             try {
                 // Try fetching from server first
-                const res = await api.get(`${ENDPOINTS.TIMELINE_SEGMENTS}/${date}`);
+                const data = await getTimelineSegments(date);
 
-                if (res.data) {
-                    const serverData = Array.isArray(res.data) ? res.data : (res.data.segments || []);
-                    const serverStops = res.data.stops || serverData.filter((s: any) => s.type === 'STATIONARY').map((s: any) => ({
+                if (data) {
+                    const serverData = Array.isArray(data) ? data : (data.segments || []);
+                    const serverStops = data.stops || serverData.filter((s: any) => s.type === 'STATIONARY').map((s: any) => ({
                         latitude: s.points?.[0]?.latitude || s.latitude,
                         longitude: s.points?.[0]?.longitude || s.longitude,
                         placeName: s.title,
@@ -23,7 +23,7 @@ export const useTimeline = (date: string) => {
                     return { segments: serverData, stops: serverStops };
                 }
             } catch (err) {
-                console.log('🌐 Server fetch failed or returned empty, falling back to local DB', err);
+                console.log(' Server fetch failed or returned empty, falling back to local DB', err);
             }
 
             // Fallback to local SQLite data

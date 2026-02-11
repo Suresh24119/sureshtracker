@@ -9,7 +9,7 @@ import { startBackgroundTracking, stopBackgroundTracking } from '../services/loc
 export const useLocationTracking = (isReady: boolean, isAuthenticated: boolean) => {
     useLocationGuard({
         onPause: async () => {
-            console.log('🟠 [Guard] Location lost - Pausing GPS stream');
+            console.log(' [Guard] Location lost - Pausing GPS stream');
             await stopBackgroundTracking();
             Alert.alert(
                 "Tracking Paused",
@@ -18,10 +18,10 @@ export const useLocationTracking = (isReady: boolean, isAuthenticated: boolean) 
             );
         },
         onResume: async () => {
-            console.log('🟢 [Guard] Location restored - Resuming GPS stream');
+            console.log(' [Guard] Location restored - Resuming GPS stream');
             const success = await startBackgroundTracking(true); // Silent resume
             if (success) {
-                console.log('✅ [Guard] Tracking resumed silently');
+                console.log(' [Guard] Tracking resumed silently');
             }
         }
     }, isReady && isAuthenticated);
